@@ -1,0 +1,101 @@
+<div class="dashboard-container">
+  <header class="header">
+    <h1>Order Processing System Dashboard</h1>
+    <p>Coordinator Traceability & Dispatch Monitor</p>
+  </header>
+
+  <!-- Section 1: CSV Upload Stream Bar -->
+  <section class="card upload-card">
+    <h3>Upload Bulk Orders CSV</h3>
+    <div class="upload-controls">
+      <input type="file" (change)="onFileSelected($event)" accept=".csv" />
+      <button [disabled]="!selectedFile || isUploading" (click)="uploadFile()" class="btn btn-primary">
+        {{ isUploading ? 'Uploading...' : 'Upload & Stream' }}
+      </button>
+    </div>
+    <p *ngIf="uploadStatus" class="status-msg">{{ uploadStatus }}</p>
+  </section>
+
+  <div class="main-content">
+    <!-- Section 2: Orders Table -->
+    <section class="card table-card">
+      <div class="card-header">
+        <h3>Orders Queue</h3>
+        <button (click)="loadOrders(pagination.page)" class="btn btn-secondary">Refresh</button>
+      </div>
+
+      <table class="orders-table">
+        <thead>
+          <tr>
+            <th>S.No</th>
+            <th>Order ID</th>
+            <th>SKU</th>
+            <th>Qty</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+<tbody>
+  <tr *ngFor="let order of orders; let i = index" (click)="viewDetails(order.order_id)" class="clickable-row">
+    <!-- Formula: (Current Page - 1) * Items Per Page + Current Index + 1 -->
+    <td><strong>{{ (pagination.page - 1) * pagination.limit + i + 1 }}</strong></td>
+    <td><strong>{{ order.order_id }}</strong></td>
+    <td>{{ order.sku }}</td>
+    <td>{{ order.qty }}</td>
+    <td>{{ order.amount }}</td>
+    <td><span [class]="getStatusBadgeClass(order.status)">{{ order.status }}</span></td>
+    <td>
+      <button 
+        *ngIf="order.status === 'Needs attention'" 
+        (click)="retryOrder(order.order_id, $event)" 
+        class="btn btn-warning btn-sm">
+        Retry Undo
+      </button>
+    </td>
+  </tr>
+  <tr *ngIf="orders.length === 0">
+    <td colspan="7" class="no-data">No orders found. Upload a CSV to start.</td>
+  </tr>
+</tbody>
+      </table>
+
+      <!-- Pagination -->
+      <div class="pagination">
+        <button [disabled]="pagination.page <= 1" (click)="loadOrders(pagination.page - 1)" class="btn btn-sm">Prev</button>
+        <span>Page {{ pagination.page }} of {{ pagination.totalPages }}</span>
+        <button [disabled]="pagination.page >= pagination.totalPages" (click)="loadOrders(pagination.page + 1)" class="btn btn-sm">Next</button>
+      </div>
+    </section>
+
+    <!-- Section 3: Traceability / Step Log Side Panel -->
+    <section class="card detail-card">
+      <h3>Order Trace Logs (R8)</h3>
+      <div *ngIf="selectedOrder; else noSelection">
+        <div class="order-summary">
+          <p><strong>ID:</strong> {{ selectedOrder.order_id }}</p>
+          <p><strong>Status:</strong> <span [class]="getStatusBadgeClass(selectedOrder.status)">{{ selectedOrder.status }}</span></p>
+          <p *ngIf="selectedOrder.fail_at"><strong>Simulated Fail:</strong> {{ selectedOrder.fail_at }}</p>
+        </div>
+
+        <h4>Step Execution Sequence</h4>
+        <ul class="logs-list">
+          <li *ngFor="let log of selectedOrderLogs" [class]="'log-item ' + log.status.toLowerCase()">
+            <div class="log-header">
+              <span class="service">{{ log.service_name }}</span>
+              <span class="step">{{ log.step_name }}</span>
+              <span class="status-pill">{{ log.status }}</span>
+            </div>
+            <div class="log-details">
+              <small>Retries: {{ log.retry_count }} | Time: {{ log.created_at | date:'mediumTime' }}</small>
+              <p *ngIf="log.message" class="error-msg">{{ log.message }}</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+      <ng-template #noSelection>
+        <p class="placeholder-text">Click on any order in the table to view its step-by-step trace log.</p>
+      </ng-template>
+    </section>
+  </div>
+</div>

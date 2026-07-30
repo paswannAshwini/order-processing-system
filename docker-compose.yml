@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  # Service 1: MySQL Database Server
+  mysql:
+    image: mysql:8.0
+    container_name: mysql_db
+    environment:
+      MYSQL_ROOT_PASSWORD: Root@123
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  # Service 2: Node.js Express Backend
+  backend:
+    build: ./backend
+    container_name: order_backend
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - DB_HOST=mysql
+      - DB_USER=root
+      - DB_PASSWORD=Root@123
+      - DB_PORT=3306
+      - DB_ORDER=order_db
+      - DB_INVENTORY=inventory_db
+      - DB_SHIPPING=shipping_db
+      - DISPATCH_INTERVAL_MS=5000
+    depends_on:
+      - mysql
+
+  # Service 3: Angular 18 Frontend
+  frontend:
+    build: ./frontend
+    container_name: order_frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
+
+volumes:
+  mysql_data:
